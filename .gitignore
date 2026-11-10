@@ -1,3 +1,4 @@
 exe/compiled
 temp
-other/fkeys/compiled
+other/fkeys/config.h
+other/fkeys/exe/compiled
