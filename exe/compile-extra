@@ -14,7 +14,7 @@ compiler_options="-std=c17 -pedantic-errors -D_POSIX_C_SOURCE=200809L -D_FILE_OF
 prefix=exe/compiled
 mkdir -p "$prefix"
 
-for name in dcat line-length
+for name in dcat line-length rename-lowercase
 do
   "$compiler" $compiler_options -static "src/extra/$name.c" -o "$prefix/$name"
   chmod +x "$prefix/$name"

@@ -184,20 +184,9 @@ rate 2 /a/0/b/c -> /a/2/b/c
 rate 2 /a/b/c -> /a/b/2/c
 ~~~
 
-### thunar right-click-menu actions
-rate can be used as a custom action on files using the file context menu.
-these commands are configured in the thunar gui under "edit -> add custom actions..." with command patterns like this:
-~~~
-rate 1 %F
-~~~
+### file manager custom actions
 
-## rename-lowercase
-~~~
-arguments: path ...
-~~~
-
-replaces ascii uppercase characters in the file basename and renames the file if replacements occurred and the new file name does not already exist.
-the full old and new path are written to standard output.
+to rate selected files from the context menu, configure a custom action in your file manager. for example, if the file manager uses `%F` for the selected paths, set the command to `rate 1 %F`.
 
 ## replace-string
 just replace a string in files. no regular expression or escaping nonsense.
@@ -308,6 +297,14 @@ prompts for a target directory in a GTK window and runs `group` on the supplied 
 reads from standard input and writes the byte character count of each line to standard output. unicode multibyte characters are counted as multiple characters.
 example run time: 5335407 lines, 0m6.532s.
 for comparison, the "wc" utility needs to be called per line, which can be extremely slow.
+
+## rename-lowercase
+~~~
+arguments: path ...
+~~~
+
+replaces ascii uppercase characters in the file basename and renames the file if replacements occurred and the new file name does not already exist.
+the full old and new path are written to standard output.
 
 # see also
 * [sph-script](https://github.com/sph-mn/sph-script)

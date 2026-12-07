@@ -24,7 +24,6 @@ for name in \
   is-empty-directory \
   unique-name \
   stemname \
-  rename-lowercase \
   group \
   mount-home \
   permissions
