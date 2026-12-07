@@ -13,6 +13,52 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
+// Simple option parser
+
+typedef struct {
+  uint8_t is_supported;
+  uint8_t requires_value;
+  uint8_t is_present;
+  char* value;
+} simple_option_parser_option_t;
+#define simple_option_parser_declare(option_array_name) simple_option_parser_option_t option_array_name[256] = { 0 }
+#define simple_option_parser_set_option(option_array, option_character, requires_value_flag) \
+  option_array[(unsigned char)(option_character)].is_supported = 1; \
+  option_array[(unsigned char)(option_character)].requires_value = (requires_value_flag ? 1 : 0); \
+  option_array[(unsigned char)(option_character)].is_present = 0; \
+  option_array[(unsigned char)(option_character)].value = 0
+uint8_t simple_option_parser(uint32_t argument_count, char** argument_values, simple_option_parser_option_t* options, uint32_t* rest_index) {
+  uint32_t index;
+  char* argument_value;
+  simple_option_parser_option_t* option;
+  index = 0;
+  while (index < argument_count) {
+    argument_value = argument_values[index];
+    if (argument_value[0] == '-' && argument_value[1] == '-' && !argument_value[2]) {
+      index += 1;
+      break;
+    };
+    if (argument_value[0] != '-' || !argument_value[1] || argument_value[2]) {
+      break;
+    };
+    option = options + (unsigned char)argument_value[1];
+    if (!option->is_supported) {
+      break;
+    };
+    option->is_present = 1;
+    index += 1;
+    if (option->requires_value) {
+      if (index == argument_count) {
+        return 0;
+      };
+      option->value = argument_values[index];
+      index += 1;
+    };
+  };
+  *rest_index = index;
+  return 1;
+}
+
 #define permissions_status_success 0
 #define permissions_status_input 1
 #define permissions_status_memory 2
@@ -63,6 +109,7 @@ struct permissions_execution {
   struct permissions_path *selection;
   struct permissions_exception *exceptions;
   uint8_t traverse;
+  uint8_t dry_run;
 };
 
 // Sheet parsing
@@ -488,8 +535,24 @@ status_t permissions_path_error(char *operation, struct permissions_path *path) 
   fprintf(stderr, ": %s\n", strerror(error));
   return permissions_status_system;
 }
+void permissions_print_quoted_contents(char *text) {
+  for (; *text; text += 1) {
+    if (*text == '\'') fputs("'\\''", stdout);
+    else fputc(*text, stdout);
+  }
+}
+void permissions_print_path(struct permissions_path *path) {
+  size_t index;
+  fputs(" '/", stdout);
+  for (index = 0; index < path->count; index += 1) {
+    if (index) fputc('/', stdout);
+    permissions_print_quoted_contents(*(path->components + index));
+  }
+  fputs("'\n", stdout);
+}
 status_t permissions_apply(struct permissions_declaration *declaration, uint32_t preserve,
-    struct permissions_path *path, struct stat *attributes, int parent, char *name, int descriptor) {
+    struct permissions_path *path, struct stat *attributes, int parent, char *name, int descriptor,
+    uint8_t dry_run) {
   struct passwd *user;
   struct group *group;
   uid_t owner_id;
@@ -529,9 +592,20 @@ status_t permissions_apply(struct permissions_declaration *declaration, uint32_t
     if (attributes->st_gid != declaration->group_id) group_id = declaration->group_id;
   }
   if (owner_id != (uid_t)-1 || group_id != (gid_t)-1) {
-    if (descriptor >= 0) result = fchown(descriptor, owner_id, group_id);
-    else result = fchownat(parent, name, owner_id, group_id, AT_SYMLINK_NOFOLLOW);
-    if (result) return permissions_path_error("chown", path);
+    if (dry_run) {
+      fputs("chown '", stdout);
+      if (owner_id != (uid_t)-1) permissions_print_quoted_contents(declaration->owner);
+      if (group_id != (gid_t)-1) {
+        fputc(':', stdout);
+        permissions_print_quoted_contents(declaration->group);
+      }
+      fputc('\'', stdout);
+      permissions_print_path(path);
+    } else {
+      if (descriptor >= 0) result = fchown(descriptor, owner_id, group_id);
+      else result = fchownat(parent, name, owner_id, group_id, AT_SYMLINK_NOFOLLOW);
+      if (result) return permissions_path_error("chown", path);
+    }
   }
   shift = S_ISDIR(attributes->st_mode) ? permissions_directory_shift : 0;
   if ((properties >> shift) & permissions_file_mask) {
@@ -539,9 +613,14 @@ status_t permissions_apply(struct permissions_declaration *declaration, uint32_t
     mode = ((declaration->modes >> shift) & permissions_file_mask & ~preserved_mode) |
       (attributes->st_mode & preserved_mode);
     if ((attributes->st_mode & 07777) != mode) {
-      if (descriptor >= 0) result = fchmod(descriptor, mode);
-      else result = fchmodat(parent, name, mode, 0);
-      if (result) return permissions_path_error("chmod", path);
+      if (dry_run) {
+        printf("chmod %03o", (unsigned int)mode);
+        permissions_print_path(path);
+      } else {
+        if (descriptor >= 0) result = fchmod(descriptor, mode);
+        else result = fchmodat(parent, name, mode, 0);
+        if (result) return permissions_path_error("chmod", path);
+      }
     }
   }
   return permissions_status_success;
@@ -610,13 +689,14 @@ status_t permissions_visit(struct permissions_execution *execution, struct permi
     }
   }
   if (!status && selected) status = permissions_apply(execution->declaration, preserve, path,
-    &attributes, parent, name, descriptor);
+    &attributes, parent, name, descriptor, execution->dry_run);
   if (directory && closedir(directory) && !status) status = permissions_path_error("closedir", path);
   return status;
 }
 
 // Rule execution
-status_t permissions_execute_declaration(struct permissions_rule *rule, char *text, uint8_t no_exceptions) {
+status_t permissions_execute_declaration(struct permissions_rule *rule, char *text, uint8_t no_exceptions,
+    uint8_t dry_run) {
   struct permissions_execution execution = {0};
   struct permissions_path selection;
   struct permissions_path path;
@@ -631,6 +711,7 @@ status_t permissions_execute_declaration(struct permissions_rule *rule, char *te
   status_t status;
   execution.declaration = &rule->declaration;
   execution.traverse = rule->declaration.recursive;
+  execution.dry_run = dry_run;
   star = text;
   while ((star = strstr(star, "/**")) && *(star + 3) && *(star + 3) != '/') star += 3;
   if (star) {
@@ -672,7 +753,8 @@ status_t permissions_execute_declaration(struct permissions_rule *rule, char *te
   if (execution.selection) permissions_free_path(&selection);
   return status;
 }
-status_t permissions_execute_rule(struct permissions_rule *rule, char *parent, uint8_t no_exceptions) {
+status_t permissions_execute_rule(struct permissions_rule *rule, char *parent, uint8_t no_exceptions,
+    uint8_t dry_run) {
   struct permissions_selector *selector;
   struct permissions_rule *child;
   char *text;
@@ -680,7 +762,7 @@ status_t permissions_execute_rule(struct permissions_rule *rule, char *parent, u
   if (rule->declaration.properties) for (selector = rule->selectors; selector; selector = selector->next) {
     status = permissions_join(parent, selector->text, &text);
     if (status) return status;
-    status = permissions_execute_declaration(rule, text, no_exceptions);
+    status = permissions_execute_declaration(rule, text, no_exceptions, dry_run);
     free(text);
     if (status) return status;
   }
@@ -688,7 +770,7 @@ status_t permissions_execute_rule(struct permissions_rule *rule, char *parent, u
     for (selector = rule->selectors; selector; selector = selector->next) {
       status = permissions_join(parent, selector->text, &text);
       if (status) return status;
-      status = permissions_execute_rule(child, text, no_exceptions);
+      status = permissions_execute_rule(child, text, no_exceptions, dry_run);
       free(text);
       if (status) return status;
     }
@@ -746,20 +828,25 @@ int main(int argument_count, char **argument_values) {
   char *directory;
   size_t capacity;
   ssize_t length;
-  int argument_index;
+  simple_option_parser_declare(options);
+  uint32_t option_count;
+  uint32_t rest_index;
   uint8_t no_exceptions;
+  uint8_t dry_run;
   status_t status;
   rules = 0;
   input = 0;
   capacity = 0;
-  no_exceptions = 0;
-  for (argument_index = 1; argument_index < argument_count; argument_index += 1) {
-    if (!strcmp(*(argument_values + argument_index), "--no-exceptions")) no_exceptions = 1;
-    else {
-      fprintf(stderr, "permissions: unknown argument: %s\n", *(argument_values + argument_index));
-      return permissions_status_input;
-    }
+  simple_option_parser_set_option(options, 'e', 0);
+  simple_option_parser_set_option(options, 'd', 0);
+  option_count = argument_count - 1;
+  if (!simple_option_parser(option_count, argument_values + 1, options, &rest_index) ||
+      rest_index != option_count) {
+    fputs("usage: permissions [-e] [-d]\n", stderr);
+    return permissions_status_input;
   }
+  no_exceptions = options['e'].is_present;
+  dry_run = options['d'].is_present;
   length = getdelim(&input, &capacity, 0, stdin);
   if (length < 0) {
     if (feof(stdin) && !ferror(stdin)) status = permissions_status_success;
@@ -784,11 +871,15 @@ int main(int argument_count, char **argument_values) {
     status = permissions_working_directory(&directory);
     if (!status) {
       for (rule = rules; rule; rule = rule->next) {
-        status = permissions_execute_rule(rule, directory, no_exceptions);
+        status = permissions_execute_rule(rule, directory, no_exceptions, dry_run);
         if (status) break;
       }
       free(directory);
     }
+  }
+  if (dry_run && (fflush(stdout) || ferror(stdout)) && !status) {
+    fputs("permissions: write failed\n", stderr);
+    status = permissions_status_system;
   }
   if (status == permissions_status_memory) fputs("permissions: out of memory\n", stderr);
   permissions_free_rules(rules);

@@ -7,27 +7,29 @@ minimalist filesystem and text utilities.
 * posix 2008 (for example linux or freebsd)
 * for the provided compile script: shell, gcc
 
-# installation
+# core installation
+
 ~~~
 ./exe/compile
 ~~~
-this should create executables under `exe/compiled/`. these executables can be copied to any compatible x86_64 system running the same os or any version with a compatible kernel.
+this builds the core utilities under `exe/compiled/`. these executables can be copied to any compatible x86_64 system running the same os or any version with a compatible kernel.
 
 executing as root
 
 ~~~
-./exe/install /
+./exe/install /usr
 ~~~
-installs to /usr/bin.
+copies the core executables to `/usr/bin`.
 
 ~~~
-./exe/install-symlink /
+./exe/install-symlink /usr
 ~~~
-installs to /usr/bin as symlinks into `exe/compiled/`.
+creates symlinks in `/usr/bin` to the core executables in `exe/compiled/`.
 
 afterwards, the commands should be immediately available as commands on the command-line.
 
-# main utilities
+# core utilities
+
 ## drop-long-lines
 ~~~
 arguments: [limit]
@@ -139,6 +141,14 @@ usage:
 ~~~
 fig src .c
 ~~~
+
+## mount-home
+
+mounts sources under `~/mnt`, using the source basename or volume label as the mount directory name.
+
+## permissions
+
+sets filesystem ownership and permissions from declarative JSON permission sheets. see the [permissions documentation](other/documentation/permissions.md) for usage and the permission sheet format.
 
 ## rate
 move files into 1/2/3/n rating directories. a way to quickly sort, score, and access large numbers of files by quality or relevancy.
@@ -264,8 +274,9 @@ displays the given path if it does not exist. otherwise, increments a counter su
 
 one use case is to rename or move files without overwriting files that have the same name.
 
-# additional utilities
-more experimental and not compiled by the default compile script.
+# extra utilities
+
+build these separately with `./exe/compile-extra`. the script requires `pkg-config` and GTK 4 development files for `group-gui`. the resulting executables can be run directly from `exe/compiled/`.
 
 ## dcat
 lists directory entries, and optionally all sub-directory entries, fast.
@@ -288,6 +299,10 @@ arguments: [-r] directory ...
 * eza (exa): 0m4.177s
 
 as can be seen from the results, it is not significantly faster than "find" in this test case.
+
+## group-gui
+
+prompts for a target directory in a GTK window and runs `group` on the supplied paths. requires `group` on `PATH`.
 
 ## line-length
 reads from standard input and writes the byte character count of each line to standard output. unicode multibyte characters are counted as multiple characters.

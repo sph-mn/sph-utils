@@ -1,3 +1,11 @@
+#!/bin/sh
+
+symlink=
+if test "$1" = --symlink; then
+  symlink=1
+  shift
+fi
+
 if test -n "$1"; then
   prefix="$1"
 fi
@@ -15,10 +23,15 @@ for name in \
   splice \
   is-empty-directory \
   unique-name \
-  line-length \
   stemname \
   rename-lowercase \
-  group
+  group \
+  mount-home \
+  permissions
 do
-  cp "$PWD/exe/compiled/$name" "$bindir/$name" || exit 1
+  if test -n "$symlink"; then
+    ln -sf "$PWD/exe/compiled/$name" "$bindir/$name" || exit 1
+  else
+    cp "$PWD/exe/compiled/$name" "$bindir/$name" || exit 1
+  fi
 done
