@@ -8,6 +8,6 @@ mkdir -p $prefix
 
 for name in rate
 do
-  $compiler $compiler_options src/$name.c -o $prefix/$name
+  $compiler $compiler_options src/core/$name.c -o $prefix/$name
   chmod +x $prefix/$name
 done

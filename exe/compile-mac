@@ -16,6 +16,6 @@ mkdir -p "$prefix"
 
 for name in drop-long-lines files-filter replace-string rate lines-filter splice is-empty-directory unique-name stemname rename-lowercase group
 do
-  $compiler $compiler_options "src/$name.c" -o "$prefix/$name"
+  $compiler $compiler_options "src/core/$name.c" -o "$prefix/$name"
   chmod +x "$prefix/$name"
 done

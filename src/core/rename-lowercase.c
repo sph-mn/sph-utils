@@ -3,7 +3,7 @@
 #include <unistd.h>  // write
 #include <inttypes.h>
 #include <errno.h>
-#include "lib/print_errno.c"
+#include "../lib/print_errno.c"
 
 #define max_path_len 4096
 

@@ -7,8 +7,8 @@
 #ifndef PATH_MAX
 #define PATH_MAX 4096
 #endif
-#include "lib/ensure_directory_structure.c"
-#include "lib/print_errno.c"
+#include "../lib/ensure_directory_structure.c"
+#include "../lib/print_errno.c"
 
 int main(int argc, char** argv) {
   char help_text[] = "arguments: target path ...\n";

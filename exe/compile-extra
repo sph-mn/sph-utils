@@ -16,9 +16,9 @@ mkdir -p "$prefix"
 
 for name in dcat line-length
 do
-  "$compiler" $compiler_options -static "src/$name.c" -o "$prefix/$name"
+  "$compiler" $compiler_options -static "src/extra/$name.c" -o "$prefix/$name"
   chmod +x "$prefix/$name"
 done
 
-gcc $compiler_options $(pkg-config --cflags gtk4) src/group-gui.c -o "$prefix/group-gui" $(pkg-config --libs gtk4)
+gcc $compiler_options $(pkg-config --cflags gtk4) src/extra/group-gui.c -o "$prefix/group-gui" $(pkg-config --libs gtk4)
 chmod +x "$prefix/group-gui"

@@ -2,8 +2,8 @@
 #include <inttypes.h>
 #include <string.h>  // strlen, strerror
 #include <errno.h>
-#include "lib/tmalloc.c"
-#include "lib/read_paths.c"
+#include "../lib/tmalloc.c"
+#include "../lib/read_paths.c"
 
 #define buffer_size 8192
 

@@ -8,7 +8,7 @@
 #include <sys/syscall.h>
 #include <string.h>
 #include <errno.h>
-#include "lib/print_errno.c"
+#include "../lib/print_errno.c"
 
 #define basename_length 256
 #define max_path_length 16 * basename_length
