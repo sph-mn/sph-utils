@@ -1,21 +1,16 @@
 #!/bin/sh -e
 
-optimisation=3
+compiler=gcc
+command -v musl-gcc >/dev/null && compiler=musl-gcc
 
-if command -v musl-gcc >/dev/null; then
-  compiler=musl-gcc
-else
-  compiler=gcc
-fi
-
-warnings="-Wall -Wfatal-errors"
-compiler_options="-std=c17 -pedantic-errors -D_POSIX_C_SOURCE=200809L -D_FILE_OFFSET_BITS=64 $warnings -fno-common -fno-math-errno -O$optimisation -march=x86-64"
+options="-std=c17 -pedantic-errors -D_POSIX_C_SOURCE=200809L -D_FILE_OFFSET_BITS=64 -Wall -Wfatal-errors -fno-common -fno-math-errno -O3 -march=x86-64"
 
 prefix=exe/compiled
 mkdir -p "$prefix"
 
-for name in drop-long-lines files-filter replace-string rate lines-filter splice is-empty-directory unique-name stemname group mount-home permissions
+for name in drop-long-lines files-filter replace-string rate lines-filter splice is-empty-directory unique-name stemname group mount-home
 do
-  "$compiler" $compiler_options -static "src/core/$name.c" -o "$prefix/$name"
-  chmod +x "$prefix/$name"
+  "$compiler" $options -static "src/core/$name.c" -o "$prefix/$name"
 done
+
+gcc $options src/core/permissions.c -o "$prefix/permissions"

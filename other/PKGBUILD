@@ -28,5 +28,5 @@ build() {
 
 package() {
   cd "$srcdir/sph-utils"
-  sh ./exe/install "$pkgdir/usr"
+  sh ./exe/install "$pkgdir/usr/bin"
 }

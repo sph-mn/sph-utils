@@ -1,18 +1,18 @@
 #!/bin/sh
+set -e
 
-symlink=
-if test "$1" = --symlink; then
-  symlink=1
+tool=cp
+if test "$1" = -s; then
+  tool='ln -sf'
   shift
 fi
 
 if test -n "$1"; then
   prefix="$1"
 fi
-test -n "$prefix" || prefix=/usr
+test -n "$prefix" || prefix=/usr/bin
 
-bindir="$prefix/bin"
-mkdir -p "$bindir" || exit 1
+mkdir -p "$prefix"
 
 for name in \
   drop-long-lines \
@@ -28,9 +28,5 @@ for name in \
   mount-home \
   permissions
 do
-  if test -n "$symlink"; then
-    ln -sf "$PWD/exe/compiled/$name" "$bindir/$name" || exit 1
-  else
-    cp "$PWD/exe/compiled/$name" "$bindir/$name" || exit 1
-  fi
+  $tool "$PWD/exe/compiled/$name" "$prefix/$name"
 done

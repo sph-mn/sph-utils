@@ -12,21 +12,8 @@ minimalist filesystem and text utilities.
 ~~~
 ./exe/compile
 ~~~
-this builds the core utilities under `exe/compiled/`. these executables can be copied to any compatible x86_64 system running the same os or any version with a compatible kernel.
 
-executing as root
-
-~~~
-./exe/install /usr
-~~~
-copies the core executables to `/usr/bin`.
-
-~~~
-./exe/install-symlink /usr
-~~~
-creates symlinks in `/usr/bin` to the core executables in `exe/compiled/`.
-
-afterwards, the commands should be immediately available as commands on the command-line.
+As root, run `./exe/install`. Use `./exe/install -s` to install symlinks instead.
 
 # core utilities
 

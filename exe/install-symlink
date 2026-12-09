@@ -1,2 +1,2 @@
 #!/bin/sh
-exec "$PWD/exe/install" --symlink "$@"
+exec "$PWD/exe/install" -s "$@"
